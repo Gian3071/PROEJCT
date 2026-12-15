@@ -40,7 +40,10 @@ public final class MainFrame extends JFrame {
         setMinimumSize(new Dimension(1000, 620));
         setLocationRelativeTo(null);
         show(DASH);
-        SwingUtilities.invokeLater(() -> Theme.applyTo(this));
+        SwingUtilities.invokeLater(() -> {
+            Theme.applyTo(this);
+            Ui.success(this, "Welcome back! Your help desk is ready.");
+        });
     }
 
     private JMenuBar buildMenu() {
@@ -59,7 +62,7 @@ public final class MainFrame extends JFrame {
         file.add(exit);
         JMenu help = new JMenu("Help");
         JMenuItem about = new JMenuItem("Workflow guide");
-        about.addActionListener(e -> Ui.success(this,
+        about.addActionListener(e -> Ui.info(this, "How tickets move along",
                 """
                 Ticket workflow:
                 Open -> Assigned -> In Progress -> Pending <-> In Progress -> Resolved -> Closed
