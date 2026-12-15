@@ -19,7 +19,7 @@ public final class SampleData {
             if (!exists) m.addTechnician(t[0], t[1], Category.valueOf(t[2]), true);
         }
         LocalDateTime now = LocalDateTime.now();
-        add(m, 1, "Juan Tamad", "REG - Registrar's Office", "jtamad@school.edu", "Wi-Fi keeps disconnecting", "Wi-Fi drops every few minutes in the registrar office.", Category.NETWORK, Priority.HIGH, Status.IN_PROGRESS, "TECH-01", false, now.minusHours(10), "");
+        add(m, 1, "Juan Tamad", "REG - Registrar's Office", "jtamad@school.edu", "Wifi Keeps Disconnecting", "Wi-Fi drops every few minutes in the registrar office.", Category.NETWORK, Priority.HIGH, Status.IN_PROGRESS, "TECH-01", false, now.minusHours(10), "");
         add(m, 2, "Pedro Penduko", "ACCT - Accounting Office", "09121234567", "Cannot open payroll software", "Payroll app shows error 0x80004005 on launch.", Category.SOFTWARE, Priority.CRITICAL, Status.ASSIGNED, "TECH-02", false, now.minusHours(2), "");
     }
 
