@@ -3,14 +3,13 @@ package helpdesk.ui;
 import helpdesk.model.*;
 import helpdesk.service.TicketManager;
 import helpdesk.service.ValidationException;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
 
 /** Create, search, edit, assign, move through the workflow, cancel and delete tickets. */
 public class TicketPanel extends JPanel {
@@ -20,9 +19,11 @@ public class TicketPanel extends JPanel {
     private final TicketManager mgr;
 
     // form
-    private final JTextField txtId = new JTextField("(auto)"), txtRequester = new JTextField(), txtDept = new JTextField(),
-            txtContact = new JTextField(), txtTitle = new JTextField();
-    private final JTextArea txtDesc = Ui.area(3), txtNotes = Ui.area(3);
+    private final JTextField txtId = new JTextField("(auto)"), txtRequester = new HintField("e.g. Mar Itez"),
+            txtContact = new HintField("09XXXXXXXXX, gmail or .edu.ph email"),
+            txtTitle = new HintField("A short summary of the problem");
+    private final JTextArea txtDesc = Ui.area(2), txtNotes = Ui.area(2);
+    private final JComboBox<String> cboDept = new JComboBox<>(Departments.comboItems());
     private final JComboBox<Category> cboCategory = new JComboBox<>(Category.values());
     private final JComboBox<Priority> cboPriority = new JComboBox<>(Priority.values());
     private final JCheckBox chkOnSite = new JCheckBox("Needs on-site visit");
@@ -31,13 +32,15 @@ public class TicketPanel extends JPanel {
     private final JLabel lblInfo = new JLabel(" ");
 
     // filters
-    private final JTextField txtSearch = new JTextField(12), txtFrom = new JTextField(8), txtTo = new JTextField(8);
+    private final JTextField txtSearch = new HintField("ID, title, name...", 12),
+            txtFrom = new HintField("yyyy-MM-dd", 8), txtTo = new HintField("yyyy-MM-dd", 8);
     private final JComboBox<Object> fStatus = new JComboBox<>(), fPriority = new JComboBox<>(), fCategory = new JComboBox<>();
     private final JCheckBox chkOverdue = new JCheckBox("Overdue only");
 
     private final DefaultTableModel model = Ui.readOnlyModel("Ticket", "Title", "Requester", "Category", "Priority",
             "Status", "Technician", "Reported", "Due");
-    private final JTable table = Ui.table(model);
+    private final JTable table = Ui.table(model, "No tickets match your search. Try clearing the filters, or add a new ticket.");
+    private final StatusStepper stepper = new StatusStepper();
     private List<Ticket> shown = new ArrayList<>();
     private Ticket selected;
 
@@ -47,22 +50,31 @@ public class TicketPanel extends JPanel {
         add(Ui.headerBar("Tickets", () -> frame.show(MainFrame.DASH)), BorderLayout.NORTH);
         txtId.setEditable(false);
         fillFilterCombos();
+        cboDept.setPrototypeDisplayValue("CCS - College of Computer Studies");
 
         JScrollPane formScroll = new JScrollPane(buildForm());
         formScroll.setPreferredSize(new Dimension(450, 100));
         formScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         formScroll.setBorder(BorderFactory.createEmptyBorder());
-        add(formScroll, BorderLayout.WEST);
 
         JPanel right = new JPanel(new BorderLayout(0, 4));
         right.setBorder(BorderFactory.createEmptyBorder(6, 4, 6, 8));
         right.add(buildFilters(), BorderLayout.NORTH);
         table.setDefaultRenderer(Object.class, new RowRenderer());
-        int[] widths = {85, 220, 110, 100, 70, 90, 120, 125, 125};
+        int[] widths = {85, 200, 105, 95, 80, 105, 115, 125, 125};
         for (int i = 0; i < widths.length; i++) table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+        table.getColumnModel().getColumn(4).setCellRenderer(new PillRenderer());
+        table.getColumnModel().getColumn(5).setCellRenderer(new PillRenderer());
         table.getSelectionModel().addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) loadSelected(); });
         right.add(new JScrollPane(table), BorderLayout.CENTER);
-        add(right, BorderLayout.CENTER);
+        formScroll.setMinimumSize(new Dimension(320, 100));
+        right.setMinimumSize(new Dimension(400, 100));
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, formScroll, right);
+        split.setDividerLocation(450);
+        split.setDividerSize(8);
+        split.setContinuousLayout(true);
+        split.setBorder(BorderFactory.createEmptyBorder());
+        add(split, BorderLayout.CENTER);
     }
 
     // ---------------------------------------------------------------- layout
@@ -72,7 +84,7 @@ public class TicketPanel extends JPanel {
         int r = 0;
         Ui.addRow(form, r++, "Ticket ID", txtId);
         Ui.addRow(form, r++, "Requester *", txtRequester);
-        Ui.addRow(form, r++, "Department *", txtDept);
+        Ui.addRow(form, r++, "Department *", cboDept);
         Ui.addRow(form, r++, "Contact *", txtContact);
         Ui.addRow(form, r++, "Issue title *", txtTitle);
         Ui.addRow(form, r++, "Description *", new JScrollPane(txtDesc));
@@ -89,6 +101,7 @@ public class TicketPanel extends JPanel {
         JPanel wf = new JPanel(new GridBagLayout());
         wf.setBorder(BorderFactory.createTitledBorder("Workflow"));
         int w = 0;
+        addWide(wf, w++, stepper);
         Ui.addRow(wf, w++, "Technician", cboTech);
         JButton assign = Ui.button("Assign Technician", Ui.PRIMARY);
         addWide(wf, w++, assign);
@@ -156,7 +169,7 @@ public class TicketPanel extends JPanel {
 
     // ---------------------------------------------------------------- actions
     private void onAdd() throws ValidationException {
-        Ticket t = mgr.createTicket(txtRequester.getText(), txtDept.getText(), txtContact.getText(), txtTitle.getText(),
+        Ticket t = mgr.createTicket(txtRequester.getText(), cboDept.getSelectedItem().toString(), txtContact.getText(), txtTitle.getText(),
                 txtDesc.getText(), (Category) cboCategory.getSelectedItem(), (Priority) cboPriority.getSelectedItem(),
                 chkOnSite.isSelected());
         clearForm();
@@ -166,7 +179,7 @@ public class TicketPanel extends JPanel {
 
     private void onUpdate() throws ValidationException {
         Ticket t = requireSelected();
-        mgr.updateTicket(t.getId(), txtRequester.getText(), txtDept.getText(), txtContact.getText(), txtTitle.getText(),
+        mgr.updateTicket(t.getId(), txtRequester.getText(), cboDept.getSelectedItem().toString(), txtContact.getText(), txtTitle.getText(),
                 txtDesc.getText(), (Category) cboCategory.getSelectedItem(), (Priority) cboPriority.getSelectedItem(),
                 chkOnSite.isSelected());
         refresh();
@@ -195,6 +208,11 @@ public class TicketPanel extends JPanel {
     private void onStatus() throws ValidationException {
         Ticket t = requireSelected();
         Status next = (Status) cboNext.getSelectedItem();
+        // ask before closing, because Closed is final
+        if (next == Status.CLOSED && !Ui.confirm(this,
+            "Close ticket " + t.getId() + "?\n\nOnce a ticket is closed, it cannot be reopened. Are you sure?")) {
+        return;
+        }   
         mgr.changeStatus(t.getId(), next, txtNotes.getText());
         refresh();
         Ui.success(this, "Ticket " + t.getId() + " is now " + next + ".");
@@ -223,7 +241,7 @@ public class TicketPanel extends JPanel {
         Ticket t = selected;
         txtId.setText(t.getId());
         txtRequester.setText(t.getRequesterName());
-        txtDept.setText(t.getDepartment());
+        cboDept.setSelectedItem(t.getDepartment());
         txtContact.setText(t.getContact());
         txtTitle.setText(t.getTitle());
         txtDesc.setText(t.getDescription());
@@ -231,6 +249,7 @@ public class TicketPanel extends JPanel {
         cboPriority.setSelectedItem(t.getPriority());
         chkOnSite.setSelected(t.isOnSite());
         txtNotes.setText("");
+        stepper.setStatus(t.getStatus());
         Technician tech = mgr.findTechnician(t.getTechnicianId());
         cboTech.setSelectedItem(tech == null ? NONE : findInCombo(tech));
         cboNext.removeAllItems();
@@ -238,7 +257,21 @@ public class TicketPanel extends JPanel {
             if (s != Status.ASSIGNED && s != Status.CANCELLED) cboNext.addItem(s);
         lblInfo.setText("<html><b>" + t.getStatus() + "</b> | Due " + t.getDueAt().format(Ui.DT)
                 + (t.isOverdue(LocalDateTime.now()) ? " | <font color='red'>OVERDUE</font>" : "")
+                + "<br><i>" + friendly(t.getStatus()) + "</i>"
                 + "<br><small>History:<br>" + t.getNotes().replace("\n", "<br>") + "</small></html>");
+    }
+
+    /** A plain-language hint about what to do next. */
+    private String friendly(Status s) {
+        return switch (s) {
+            case OPEN -> "Nobody has picked this up yet. Assign a technician to get it moving.";
+            case ASSIGNED -> "Assigned and ready. Move it to In Progress when work begins.";
+            case IN_PROGRESS -> "Work is underway. Mark it Pending if you are waiting on something, or Resolved once it is fixed.";
+            case PENDING -> "On hold. Move it back to In Progress when the wait is over.";
+            case RESOLVED -> "Fixed! Close it once the requester confirms, or reopen it if the problem comes back.";
+            case CLOSED -> "This ticket is closed. Nice work!";
+            default -> "This ticket was cancelled.";
+        };
     }
 
     private Object findInCombo(Technician tech) {
@@ -253,12 +286,13 @@ public class TicketPanel extends JPanel {
         selected = null;
         table.clearSelection();
         txtId.setText("(auto)");
-        txtRequester.setText(""); txtDept.setText(""); txtContact.setText(""); txtTitle.setText("");
+        txtRequester.setText(""); cboDept.setSelectedIndex(0); txtContact.setText(""); txtTitle.setText("");
         txtDesc.setText(""); txtNotes.setText("");
         cboCategory.setSelectedIndex(0); cboPriority.setSelectedIndex(1);
         chkOnSite.setSelected(false);
         cboTech.setSelectedIndex(0);
         cboNext.removeAllItems();
+        stepper.setStatus(null);
         lblInfo.setText(" ");
     }
 
