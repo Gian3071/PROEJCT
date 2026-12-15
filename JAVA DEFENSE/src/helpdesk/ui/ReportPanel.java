@@ -3,13 +3,12 @@ package helpdesk.ui;
 import helpdesk.service.ReportGenerator;
 import helpdesk.service.TicketManager;
 import helpdesk.service.ValidationException;
-
-import javax.swing.*;
 import java.awt.*;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.time.LocalDate;
+import javax.swing.*;
 
 /** Generates and exports the summary reports. */
 public class ReportPanel extends JPanel {
@@ -17,7 +16,7 @@ public class ReportPanel extends JPanel {
             "Resolved tickets", "Overdue tickets", "Technician workload"};
     private final ReportGenerator gen;
     private final JComboBox<String> cboType = new JComboBox<>(TYPES);
-    private final JTextField txtFrom = new JTextField(9), txtTo = new JTextField(9);
+    private final JTextField txtFrom = new HintField("yyyy-MM-dd", 9), txtTo = new HintField("yyyy-MM-dd", 9);
     private final JTextArea output = new JTextArea();
 
     public ReportPanel(TicketManager mgr, MainFrame frame) {
@@ -57,12 +56,12 @@ public class ReportPanel extends JPanel {
         if (from != null && to != null && from.isAfter(to))
             throw new ValidationException("'From' date cannot be later than 'To' date.");
         switch (cboType.getSelectedIndex()) {
-            case 0: output.setText(gen.fullSummary(from, to)); break;
-            case 1: output.setText(gen.openTickets()); break;
-            case 2: output.setText(gen.pendingTickets()); break;
-            case 3: output.setText(gen.resolvedTickets()); break;
-            case 4: output.setText(gen.overdueTickets()); break;
-            default: output.setText(gen.workloadReport());
+            case 0 -> output.setText(gen.fullSummary(from, to));
+            case 1 -> output.setText(gen.openTickets());
+            case 2 -> output.setText(gen.pendingTickets());
+            case 3 -> output.setText(gen.resolvedTickets());
+            case 4 -> output.setText(gen.overdueTickets());
+            default -> output.setText(gen.workloadReport());
         }
         output.setCaretPosition(0);
     }
