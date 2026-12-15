@@ -2,7 +2,6 @@ package helpdesk.service;
 
 import helpdesk.data.Database;
 import helpdesk.model.*;
-
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -13,6 +12,8 @@ import java.util.List;
 /** Business logic of the help desk. Owns the ArrayLists and keeps the database in sync. No GUI code here. */
 public class TicketManager {
     public static final int MAX_ACTIVE_PER_TECH = 5;
+    private static final String NAME_PATTERN = "[A-Z][a-z]+( [A-Z][a-z]+)*";
+    private static final String TITLE_PATTERN = "([A-Z][a-z]+|\\d+)( ([A-Z][a-z]+|\\d+))*";
 
     private final ArrayList<Ticket> tickets = new ArrayList<>();
     private final ArrayList<Technician> technicians = new ArrayList<>();
@@ -259,13 +260,17 @@ public class TicketManager {
                                 Category cat, Priority pri) throws ValidationException {
         if (isBlank(requester)) throw new ValidationException("Requester name is required.");
         if (requester.trim().length() > 60) throw new ValidationException("Requester name is too long (max 60).");
-        if (isBlank(dept)) throw new ValidationException("Department is required.");
-        if (isBlank(contact)) throw new ValidationException("Contact (email or phone) is required.");
+        if (!requester.trim().matches(NAME_PATTERN))
+            throw new ValidationException("Please write the requester's name in formal format: one capital letter per name, letters only (example: Franco Antonio).");
+        if (!Departments.isValid(dept)) throw new ValidationException("Please choose a department from the list.");
+        if (isBlank(contact)) throw new ValidationException("Contact number is required.");
         String c = contact.trim();
-        if (!c.matches("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+") && !c.matches("[0-9+\\-\\s()]{7,20}"))
-            throw new ValidationException("Contact must be a valid email (name@example.com) or phone number.");
+        if (!c.matches("09\\d{9}|[A-Za-z0-9._%+-]+@(gmail\\.com|yahoo\\.com|([A-Za-z0-9-]+\\.)*edu(\\.ph)?)"))
+            throw new ValidationException("Contact must be an 11-digit number starting with 09 (example: 09171234567) or a Gmail address (example: name@gmail.com).");
         if (isBlank(title) || title.trim().length() < 5) throw new ValidationException("Issue title must be at least 5 characters.");
         if (title.trim().length() > 80) throw new ValidationException("Issue title is too long (max 80).");
+        if (!title.trim().matches(TITLE_PATTERN))
+            throw new ValidationException("Please write the issue title with a capital letter on every word, letters and numbers only (example: Projector Has No Display).");
         if (isBlank(desc) || desc.trim().length() < 10)
             throw new ValidationException("Please describe the problem (at least 10 characters).");
         if (cat == null) throw new ValidationException("Please choose a category.");
@@ -274,7 +279,8 @@ public class TicketManager {
 
     private void validateTechnician(String name, Category spec) throws ValidationException {
         if (isBlank(name) || name.trim().length() < 2) throw new ValidationException("Technician name is required (min 2 characters).");
-        if (!name.trim().matches("[A-Za-z .'-]+")) throw new ValidationException("Technician name may only contain letters, spaces, . ' and -.");
+        if (!name.trim().matches(NAME_PATTERN))
+            throw new ValidationException("Please write the technician's name in formal format: one capital letter per name, letters only (example: Angel Burger).");
         if (spec == null) throw new ValidationException("Please choose a specialty.");
     }
 
