@@ -6,12 +6,16 @@ import helpdesk.service.TicketManager;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /** Home screen: live counts, navigation buttons and the most urgent active tickets. */
 public class DashboardPanel extends JPanel {
     private final TicketManager mgr;
     private final JLabel[] counts = new JLabel[5];
+    private final JLabel lblHello = new JLabel(" "), lblSummary = new JLabel(" ");
     private final DefaultTableModel urgentModel = Ui.readOnlyModel("Ticket", "Title", "Priority", "Status", "Technician");
 
     public DashboardPanel(TicketManager mgr, MainFrame frame) {
@@ -40,7 +44,17 @@ public class DashboardPanel extends JPanel {
             card.add(nm, BorderLayout.SOUTH);
             cards.add(card);
         }
-        center.add(cards, BorderLayout.NORTH);
+        lblHello.setFont(lblHello.getFont().deriveFont(Font.BOLD, 24f));
+        lblSummary.setFont(lblSummary.getFont().deriveFont(Font.PLAIN, 14f));
+        JPanel hello = new JPanel(new GridLayout(2, 1, 0, 2));
+        hello.setOpaque(false);
+        hello.add(lblHello);
+        hello.add(lblSummary);
+        JPanel top = new JPanel(new BorderLayout(0, 12));
+        top.setOpaque(false);
+        top.add(hello, BorderLayout.NORTH);
+        top.add(cards, BorderLayout.CENTER);
+        center.add(top, BorderLayout.NORTH);
 
         JPanel nav = new JPanel(new GridLayout(1, 3, 10, 0));
         nav.setOpaque(false);
@@ -59,16 +73,42 @@ public class DashboardPanel extends JPanel {
         mid.setOpaque(false);
         mid.add(nav, BorderLayout.NORTH);
 
-        JTable urgent = Ui.table(urgentModel);
+        JTable urgent = Ui.table(urgentModel, "Nothing urgent right now. Enjoy the quiet!");
+        urgent.getColumnModel().getColumn(2).setCellRenderer(new PillRenderer());
+        urgent.getColumnModel().getColumn(3).setCellRenderer(new PillRenderer());
         JPanel tablePanel = new JPanel(new BorderLayout());
         tablePanel.setBorder(BorderFactory.createTitledBorder("Most urgent active tickets"));
         tablePanel.add(new JScrollPane(urgent), BorderLayout.CENTER);
         mid.add(tablePanel, BorderLayout.CENTER);
+        JLabel tip = new JLabel("Tip: open Manage Tickets, click a ticket, then use the Workflow box to assign it or move it forward.");
+        tip.setFont(tip.getFont().deriveFont(Font.ITALIC, 12f));
+        mid.add(tip, BorderLayout.SOUTH);
         center.add(mid, BorderLayout.CENTER);
         add(center, BorderLayout.CENTER);
     }
 
+    private void updateGreeting() {
+        int hour = LocalTime.now().getHour();
+        String part = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+        int waiting = mgr.countStatus(Status.OPEN);
+        int overdue = mgr.countOverdue();
+        int active = waiting + mgr.countStatus(Status.ASSIGNED) + mgr.countStatus(Status.IN_PROGRESS) + mgr.countStatus(Status.PENDING);
+        String today = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMMM d"));
+        String summary;
+        if (active == 0) {
+            summary = "All caught up - there are no active tickets right now. Nice work!";
+        } else {
+            summary = active + (active == 1 ? " active ticket" : " active tickets");
+            if (waiting > 0) summary += ", " + waiting + " still waiting for a technician";
+            summary += overdue > 0 ? ", and " + overdue + " past the target time. Let's tackle the urgent ones first."
+                                   : ". Nothing is overdue - great job keeping up!";
+        }
+        lblHello.setText(part + "! It's " + today + ".");
+        lblSummary.setText(summary);
+    }
+
     public void refresh() {
+        updateGreeting();
         counts[0].setText(String.valueOf(mgr.countStatus(Status.OPEN) + mgr.countStatus(Status.ASSIGNED)));
         counts[1].setText(String.valueOf(mgr.countStatus(Status.IN_PROGRESS)));
         counts[2].setText(String.valueOf(mgr.countStatus(Status.PENDING)));
