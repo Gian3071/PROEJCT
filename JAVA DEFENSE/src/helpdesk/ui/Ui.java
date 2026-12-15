@@ -56,7 +56,7 @@ public final class Ui {
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         right.setOpaque(false);
-        JButton themeBtn = button("Theme \u25BE", NEUTRAL);
+        JButton themeBtn = button("Theme v", NEUTRAL);
         themeBtn.addActionListener(e -> showThemeMenu(themeBtn));
         right.add(themeBtn);
         if (onBack != null) {
