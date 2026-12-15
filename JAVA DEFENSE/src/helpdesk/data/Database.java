@@ -64,7 +64,7 @@ public class Database {
         }
     }
 
-    // ---------- TECHNICIANS ----------
+    
 
     public List<Technician> loadTechnicians() throws SQLException {
 
@@ -125,7 +125,7 @@ public class Database {
         }
     }
 
-    // ---------- TICKETS ----------
+    
 
     public List<Ticket> loadTickets() throws SQLException {
 
