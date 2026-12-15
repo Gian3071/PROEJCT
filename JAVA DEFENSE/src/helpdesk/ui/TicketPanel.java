@@ -250,6 +250,8 @@ public class TicketPanel extends JPanel {
         chkOnSite.setSelected(t.isOnSite());
         txtNotes.setText("");
         stepper.setStatus(t.getStatus());
+        // Only show technicians whose specialty matches this ticket's category
+        fillTechnicianCombo(t.getCategory(), t.getTechnicianId());
         Technician tech = mgr.findTechnician(t.getTechnicianId());
         cboTech.setSelectedItem(tech == null ? NONE : findInCombo(tech));
         cboNext.removeAllItems();
@@ -301,14 +303,32 @@ public class TicketPanel extends JPanel {
             if (shown.get(i).getId().equals(id)) { table.setRowSelectionInterval(i, i); return; }
         clearForm();
     }
-
-    /** Reloads technician choices and the table (applies the current filters). */
-    public void refresh() {
-        Object keep = cboTech.getSelectedItem();
+    
+    /** Fills the technician combo with active techs whose specialty matches the given category.
+ *  If category is null, shows all active technicians. Always keeps the currently assigned tech visible. */
+    private void fillTechnicianCombo(Category category, String keepTechId) {
         cboTech.removeAllItems();
         cboTech.addItem(NONE);
-        for (Technician t : mgr.getTechnicians()) if (t.isActive()) cboTech.addItem(t);
-        cboTech.setSelectedItem(keep == null ? NONE : keep);
+        for (Technician t : mgr.getTechnicians()) {
+            if (!t.isActive()) continue;
+            // Show tech if specialty matches, or if this is the one already assigned to the ticket
+            if (category == null || t.getSpecialty() == category || t.getId().equals(keepTechId)) {
+                cboTech.addItem(t);
+            }
+        }
+    }
+    
+    /** Reloads technician choices and the table (applies the current filters). */
+    public void refresh() {
+        Category matchCat = selected != null ? selected.getCategory() : null;
+        String keepId = selected != null ? selected.getTechnicianId() : null;
+        Object keep = cboTech.getSelectedItem();
+        fillTechnicianCombo(matchCat, keepId);
+        if (keep instanceof Technician) {
+            cboTech.setSelectedItem(findInCombo((Technician) keep));
+        } else {
+            cboTech.setSelectedItem(NONE);
+        }
 
         Status s = fStatus.getSelectedItem() instanceof Status ? (Status) fStatus.getSelectedItem() : null;
         Priority p = fPriority.getSelectedItem() instanceof Priority ? (Priority) fPriority.getSelectedItem() : null;
