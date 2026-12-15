@@ -162,31 +162,37 @@ public class Database {
         return list;
     }
 
-    public void insertTicket(Ticket t) throws SQLException {
+   public void insertTicket(Ticket t) throws SQLException {
 
-        try (PreparedStatement ps = conn.prepareStatement(
-                "INSERT INTO tickets VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+    String sql = "INSERT INTO tickets ("
+            + "id, requester, department, contact, title, description, "
+            + "category, priority, status, technician_id, on_site, "
+            + "created_at, updated_at, resolved_at, notes, is_deleted"
+            + ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 
-            ps.setString(1, t.getId());
-            ps.setString(2, t.getRequesterName());
-            ps.setString(3, t.getDepartment());
-            ps.setString(4, t.getContact());
-            ps.setString(5, t.getTitle());
-            ps.setString(6, t.getDescription());
-            ps.setString(7, t.getCategory().name());
-            ps.setString(8, t.getPriority().name());
-            ps.setString(9, t.getStatus().name());
-            ps.setString(10, t.getTechnicianId());
-            ps.setInt(11, t.isOnSite() ? 1 : 0);
-            ps.setString(12, t.getCreatedAt().toString());
-            ps.setString(13, t.getUpdatedAt().toString());
-            ps.setString(14, t.getResolvedAt() == null
-                    ? null : t.getResolvedAt().toString());
-            ps.setString(15, t.getNotes());
+    try (PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            ps.executeUpdate();
-        }
+        ps.setString(1, t.getId());
+        ps.setString(2, t.getRequesterName());
+        ps.setString(3, t.getDepartment());
+        ps.setString(4, t.getContact());
+        ps.setString(5, t.getTitle());
+        ps.setString(6, t.getDescription());
+        ps.setString(7, t.getCategory().name());
+        ps.setString(8, t.getPriority().name());
+        ps.setString(9, t.getStatus().name());
+        ps.setString(10, t.getTechnicianId());
+        ps.setInt(11, t.isOnSite() ? 1 : 0);
+        ps.setString(12, t.getCreatedAt().toString());
+        ps.setString(13, t.getUpdatedAt().toString());
+        ps.setString(14, t.getResolvedAt() == null
+                ? null : t.getResolvedAt().toString());
+        ps.setString(15, t.getNotes());
+        ps.setInt(16, 0);
+
+        ps.executeUpdate();
     }
+}
 
     public void updateTicket(Ticket t) throws SQLException {
 
