@@ -20,7 +20,7 @@ public final class SampleData {
         }
         LocalDateTime now = LocalDateTime.now();
         add(m, 1, "Juan Tamad", "REG - Registrar's Office", "jtamad@school.edu", "Wifi Keeps Disconnecting", "Wi-Fi drops every few minutes in the registrar office.", Category.NETWORK, Priority.HIGH, Status.IN_PROGRESS, "TECH-01", false, now.minusHours(0), "");
-        add(m, 2, "Pedro Penduko", "ACCT - Accounting Office", "09121234567", "Cannot open payroll software", "Payroll app shows error 0x80004005 on launch.", Category.SOFTWARE, Priority.CRITICAL, Status.ASSIGNED, "TECH-02", false, now.minusHours(0), "");
+        add(m, 2, "Pedro Penduko", "ACCT - Accounting Office", "09121234567", "Cannot Open Payroll Software", "Payroll app shows error 0x80004005 on launch.", Category.SOFTWARE, Priority.CRITICAL, Status.ASSIGNED, "TECH-02", false, now.minusHours(0), "");
     }
 
     private static void add(TicketManager m, int n, String req, String dept, String contact, String title, String desc,
