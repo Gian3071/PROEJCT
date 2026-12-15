@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/** MySQL storage for technicians and tickets. */
+
 public class Database {
 
     private final String url;
