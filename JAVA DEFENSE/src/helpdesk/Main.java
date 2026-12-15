@@ -9,7 +9,7 @@ import helpdesk.ui.Ui;
 import java.sql.SQLException;
 import javax.swing.*;
 
-/** Program entry point. Connects to SQLite (falls back to memory-only if the driver is missing). */
+/** Program entry point. Connects to MySQL (falls back to memory-only if the driver is missing). */
 public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
