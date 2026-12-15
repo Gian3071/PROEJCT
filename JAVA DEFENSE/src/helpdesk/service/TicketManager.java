@@ -96,6 +96,10 @@ public class TicketManager {
         Technician tech = findTechnician(techId);
         if (tech == null) throw new ValidationException("Please select a technician.");
         if (!tech.isActive()) throw new ValidationException(tech.getName() + " is not active.");
+        if (tech.getSpecialty() != t.getCategory())
+        throw new ValidationException(tech.getName() + " specializes in " + tech.getSpecialty()
+                + ". This ticket is " + t.getCategory()
+                + ". Please choose a technician whose specialty matches the ticket category.");
         if (tech.getId().equals(t.getTechnicianId()))
             throw new ValidationException("Ticket " + ticketId + " is already assigned to " + tech.getName() + ".");
         if (activeCountFor(techId) >= MAX_ACTIVE_PER_TECH)
