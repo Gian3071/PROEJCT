@@ -1,13 +1,12 @@
 package helpdesk.ui;
 
 import helpdesk.service.ValidationException;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 
 /** Shared look-and-feel helpers and message dialogs. */
 public final class Ui {
@@ -35,11 +34,24 @@ public final class Ui {
         }
     }
 
-    public static void success(Component p, String msg) { JOptionPane.showMessageDialog(p, msg, "Success", JOptionPane.INFORMATION_MESSAGE); }
-    public static void warn(Component p, String msg) { JOptionPane.showMessageDialog(p, msg, "Warning", JOptionPane.WARNING_MESSAGE); }
-    public static void error(Component p, String msg) { JOptionPane.showMessageDialog(p, msg, "Error", JOptionPane.ERROR_MESSAGE); }
+    /** Short good news appears as a friendly toast; long messages use a normal dialog. */
+    public static void success(Component p, String msg) {
+        boolean shortMessage = msg.length() < 150 && msg.indexOf('\n') < 0;
+        if (shortMessage && Toast.show(p, msg, SUCCESS)) return;
+        JOptionPane.showMessageDialog(p, msg, "All done!", JOptionPane.INFORMATION_MESSAGE);
+    }
+    public static void info(Component p, String title, String msg) { JOptionPane.showMessageDialog(p, msg, title, JOptionPane.INFORMATION_MESSAGE); }
+    public static void warn(Component p, String msg) { JOptionPane.showMessageDialog(p, msg, "Just a heads-up", JOptionPane.WARNING_MESSAGE); }
+    public static void error(Component p, String msg) { JOptionPane.showMessageDialog(p, msg, "Oops, something went wrong", JOptionPane.ERROR_MESSAGE); }
     public static boolean confirm(Component p, String msg) {
-        return JOptionPane.showConfirmDialog(p, msg, "Please confirm", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
+        return JOptionPane.showConfirmDialog(p, msg, "Are you sure?", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.YES_OPTION;
+    }
+
+    /** Mixes two colors: t = 0 gives a, t = 1 gives b. */
+    public static Color blend(Color a, Color b, float t) {
+        return new Color((int) (a.getRed() + (b.getRed() - a.getRed()) * t),
+                (int) (a.getGreen() + (b.getGreen() - a.getGreen()) * t),
+                (int) (a.getBlue() + (b.getBlue() - a.getBlue()) * t));
     }
 
     public static JButton button(String text, Color bg) { return new RoundedButton(text, bg); }
@@ -56,7 +68,8 @@ public final class Ui {
 
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         right.setOpaque(false);
-        JButton themeBtn = button("Theme v", NEUTRAL);
+        JButton themeBtn;
+        themeBtn = button("Theme v", NEUTRAL);
         themeBtn.addActionListener(e -> showThemeMenu(themeBtn));
         right.add(themeBtn);
         if (onBack != null) {
@@ -89,7 +102,7 @@ public final class Ui {
     public static void setupLookAndFeel() {
         System.setProperty("swing.boldMetal", "false");
         try { UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName()); }
-        catch (Exception ignored) { }
+        catch (ClassNotFoundException | IllegalAccessException | InstantiationException | UnsupportedLookAndFeelException ignored) { }
         Font base = new Font("Segoe UI", Font.PLAIN, 13);
         java.util.Enumeration<Object> keys = UIManager.getDefaults().keys();
         while (keys.hasMoreElements()) {
@@ -99,8 +112,10 @@ public final class Ui {
         }
     }
 
-    public static JTable table(DefaultTableModel model) {
-        JTable t = new JTable(model);
+    public static JTable table(DefaultTableModel model) { return table(model, "Nothing to show yet."); }
+
+    public static JTable table(DefaultTableModel model, String emptyMessage) {
+        JTable t = new HelpTable(model, emptyMessage);
         t.setRowHeight(26);
         t.setShowVerticalLines(false);
         t.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
