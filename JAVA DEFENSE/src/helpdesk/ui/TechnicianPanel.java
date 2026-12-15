@@ -2,21 +2,21 @@ package helpdesk.ui;
 
 import helpdesk.model.*;
 import helpdesk.service.TicketManager;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 
 /** Add / view / update / delete technicians. */
 public class TechnicianPanel extends JPanel {
     private final TicketManager mgr;
-    private final JTextField txtId = new JTextField(), txtName = new JTextField(), txtSearch = new JTextField(14);
+    private final JTextField txtId = new HintField("e.g. TECH-01"), txtName = new HintField("e.g. Mez Tisa"),
+            txtSearch = new HintField("name, ID or specialty", 14);
     private final JComboBox<Category> cboSpec = new JComboBox<>(Category.values());
     private final JCheckBox chkActive = new JCheckBox("Active (can receive tickets)", true);
     private final DefaultTableModel model = Ui.readOnlyModel("ID", "Name", "Specialty", "Active", "Active tickets", "Total tickets");
-    private final JTable table = Ui.table(model);
+    private final JTable table = Ui.table(model, "No technicians found. Add one using the form on the left.");
     private List<Technician> shown = new ArrayList<>();
 
     public TechnicianPanel(TicketManager mgr, MainFrame frame) {
